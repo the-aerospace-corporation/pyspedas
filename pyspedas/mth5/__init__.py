@@ -30,8 +30,6 @@ try:
     # import warnings
     # warnings.filterwarnings('ignore')
 
-    # TODO: terminate this code if handler logging_level is the same as in loguru
-
     mth5_logger_config['handlers'][0]['level'] = logging_level
     mth5_logger_config['handlers'][0]["filter"] = _disable_loguru_warnings
     mth5_logger_config['extra']['no_warning'] = False
@@ -40,6 +38,5 @@ try:
         loguru.logger.remove(handler_id)
         loguru.logger.configure(**mth5_logger_config)
         logging.debug('loguru synchronized with pyspedas logging')
-except:
-    logging.error('loguru synchronization error')
-    pass
+except Exception as e:
+    logging.warning(f'loguru synchronization failed: {e}')
