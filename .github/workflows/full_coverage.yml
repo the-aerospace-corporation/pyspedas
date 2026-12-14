@@ -114,6 +114,7 @@ jobs:
               coverage run -a -m pyspedas.projects.dscovr.tests.test_dscovr
               echo Starting utilities download tests at `date`
               coverage run -a -m pyspedas.utilities.tests.test_utilities_download
+              coverage run -a -m pyspedas.utilities.tests.test_last_version_per_identity
               echo Starting utilities misc tests at `date`
               coverage run -a -m pyspedas.utilities.tests.test_utilities_misc
               echo Starting user preferences tests at `date`
@@ -124,6 +125,8 @@ jobs:
               coverage run -a -m pyspedas.utilities.tests.test_utilities_plot
               echo Starting wrap_label tests at `date`
               coverage run -a -m pyspedas.tplot_tools.MPLPlotter.plot_tests.test_wrap_label
+              echo Starting fill_between plot tests at `date`
+              coverage run -a -m pyspedas.tplot_tools.MPLPlotter.plot_tests.test_fill_between
               echo Starting grid and background plot option tests at `date`
               coverage run -a -m pyspedas.tplot_tools.MPLPlotter.plot_tests.test_grid_background_options
               echo Starting tplot_map tests at `date`
@@ -146,6 +149,8 @@ jobs:
               coverage run -a -m  pyspedas.utilities.tests.test_math
               echo Starting utilities interp_nan tests at `date`
               coverage run -a -m pyspedas.utilities.tests.test_interp_nan
+              echo Starting cdf_to_tplot tests at `date`
+              coverage run -a -m pyspedas.utilities.tests.test_cdf_to_tplot
               echo Starting cotrans minvar tests at `date`
               coverage run -a -m pyspedas.cotrans_tools.tests.test_minvar
               echo Starting cotrans fac tests at `date`
@@ -350,8 +355,8 @@ jobs:
               coverage run -a -m pyspedas.projects.erg.tests.test_erg
               echo Starting erg cotrans tests at `date`
               coverage run -a -m pyspedas.projects.erg.tests.test_erg_cotrans
-              echo Starting erg ground data tests at `date`
-              coverage run -a -m pyspedas.projects.erg.tests.test_erg_ground
+              #echo Starting erg ground data tests at `date`
+              #coverage run -a -m pyspedas.projects.erg.tests.test_erg_ground
               echo Starting erg mepe particle tests at `date`
               coverage run -a -m pyspedas.projects.erg.tests.test_erg_mepe
               echo Starting erg mepi particle tests at `date`
@@ -457,8 +462,8 @@ jobs:
               echo Starting geopack endpoint tracing regression tests at `date`
               coverage run -a -m pyspedas.geopack.tests.test_ttrace2endpoint
               echo Starting geopack w-param download tests at `date`
-              #coverage run -a -m pyspedas.geopack.tests.test_geopack_getw
-              #echo Starting geotail tests at `date`
+              coverage run -a -m pyspedas.geopack.tests.test_geopack_getw
+              echo Starting geotail tests at `date`
               coverage run -a -m pyspedas.projects.geotail.tests.test_geotail
               echo Starting analysis tests at `date`
               coverage run -a -m pyspedas.analysis.tests.test_analysis

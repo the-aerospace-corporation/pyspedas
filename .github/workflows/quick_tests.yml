@@ -233,6 +233,7 @@ jobs:
               run_test "DOI metadata" pyspedas.utilities.tests.test_doi
               run_test "Zenodo draft client" pyspedas.utilities.tests.test_zenodo_draft
               run_test "utilities download" pyspedas.utilities.tests.test_utilities_download
+              run_test "latest file per identity" pyspedas.utilities.tests.test_last_version_per_identity
               run_test "utilities misc" pyspedas.utilities.tests.test_utilities_misc
               run_test "user preferences" pyspedas.utilities.tests.test_preferences
               run_test "utilities URI" pyspedas.utilities.tests.test_utilities_download_uri
@@ -243,6 +244,7 @@ jobs:
               run_test "utilities libs_tests" pyspedas.utilities.tests.test_utilities_libs
               run_test "tinterpol_mxn" pyspedas.utilities.tests.test_tinterpol_mxn
               run_test "interpolate_rotation" pyspedas.utilities.tests.test_interpolate_rotation
+              run_test "cdf_to_tplot" pyspedas.utilities.tests.test_cdf_to_tplot
           - test-group: tplot
             test-command: |
               run_test "tplot wildcard" pyspedas.utilities.tests.test_utilities_tplot_wildcard
@@ -293,7 +295,6 @@ jobs:
             test-command: |
               run_test "mms sources" pyspedas.projects.mms.tests.test_mms_sources
               run_test "mms cache cleanup" pyspedas.projects.mms.tests.test_mms_remove_old_files
-              run_test "mms perigee tests" pyspedas.projects.mms.tests.test_mms_perigee    
           - test-group: missions-spdf
             test-command: |
               run_test "ace" pyspedas.projects.ace.tests.test_ace

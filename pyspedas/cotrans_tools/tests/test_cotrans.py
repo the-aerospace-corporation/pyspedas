@@ -139,13 +139,17 @@ class CotransTestCases(unittest.TestCase):
         # Now test the inverse.
         dsl2gse("tha_fgl_dsl", "tha_fgl_gse", isgsetodsl=True)
 
-        self.assertTrue(abs(d[0].tolist()[0] - 15.905078404701147) <= 1e-6)
-        self.assertTrue(abs(d[0].tolist()[1] - -13.962618931740064) <= 1e-6)
-        self.assertTrue(abs(d[0].tolist()[2] - 16.392516225582813) <= 1e-6)
-
-        self.assertTrue(abs(d[50000].tolist()[0] - 16.079111468932435) <= 1e-6)
-        self.assertTrue(abs(d[50000].tolist()[1] - -18.858874541698583) <= 1e-6)
-        self.assertTrue(abs(d[50000].tolist()[2] - 14.75796300561617) <= 1e-6)
+        # xarray 2026.12.0 now preserves float32 spin-axis inputs during interpolation, so
+        # allow for single-precision rounding in the subsequent rotation.
+        assert_allclose(
+            d[[0, 50000]],
+            [
+                [15.905078404701147, -13.962618931740064, 16.392516225582813],
+                [16.079111468932435, -18.858874541698583, 14.75796300561617],
+            ],
+            rtol=0,
+            atol=2e-6,
+        )
 
     def test_cotrans(self):
         """Test cotrans.py GEI->GEO with Themis data."""
@@ -483,6 +487,31 @@ class CotransTestCases(unittest.TestCase):
                             log.output[j * 2 + 1],
                         )
                     del_data()  # Clean up for next test.
+
+    def test_cart2spc_quadrants(self):
+        """Azimuths are in range and Cartesian coordinates round-trip."""
+        x = np.array([1., 1., 0., -1., -1., -1., 0., 1.])
+        y = np.array([0., 1., 1., 1., 0., -1., -1., -1.])
+        z = np.ones(8)
+        r, theta, phi = pyspedas.cart2spc(x, y, z)
+        assert_allclose(phi, np.arange(8) * np.pi / 4, atol=1e-12)
+        assert_allclose(pyspedas.spc2cart(r, theta, phi), (x, y, z),
+                        atol=1e-12)
+
+    def test_cart2spc_scalar_and_poles(self):
+        """Preserve scalar results and undefined azimuths at the poles."""
+        r, theta, phi = pyspedas.cart2spc(-1., 0., 0.)
+        self.assertTrue(np.isscalar(phi))
+        assert_allclose((r, theta, phi), (1., np.pi / 2, np.pi))
+        _, theta, phi = pyspedas.cart2spc([0., 0.], [0., 0.], [1., -1.])
+        assert_allclose(theta, [0., np.pi])
+        self.assertTrue(np.isnan(phi).all())
+
+    def test_mlt_cardinal_directions(self):
+        """Magnetic midnight and noon must remain distinct."""
+        mlt = sm2mlt([1., 0., -1., 0.], [0., 1., 0., -1.], [0.] * 4)
+        assert_allclose(np.mod(mlt, 24.), [12., 18., 0., 6.],
+                        atol=1e-12)
 
     def test_mlt(self):
         """Test sm2mlt.

@@ -10,6 +10,8 @@ related_files:
   - pyspedas/projects/mms/mms_load_data_spdf.py
   - pyspedas/projects/mms/mms_load_data_archive.py
   - pyspedas/projects/mms/tests/test_mms_sources.py
+  - pyspedas/projects/mms/tests/test_mms_fpi.py
+  - pyspedas/utilities/last_version_per_identity.py
   - pyspedas/projects/mms/mec_ascii/mms_get_state_data.py
   - pyspedas/projects/mms/mec_ascii/mms_get_tetrahedron_qf.py
   - pyspedas/projects/mms/databar_tools/mms_update_fast_intervals.py
@@ -26,6 +28,11 @@ related_files:
   - pyspedas/projects/mms/databar_tools/spd_mms_load_bss.py
   - pyspedas/projects/mms/deprecated/mms_load_fast_segments.py
   - pyspedas/projects/mms/mms_orbit_plot.py
+  - pyspedas/projects/mms/mms_find_perigee_times.py
+  - pyspedas/projects/mms/tests/test_mms_perigee.py
+  - pyspedas/projects/mms/tests/test_mms_remove_old_files.py
+  - .github/workflows/quick_tests.yml
+  - .github/workflows/full_coverage.yml
   - pyspedas/projects/mms/mms_events.py
   - pyspedas/projects/mms/print_vars.py
   - pyspedas/projects/mms/mms_python_startup.py
@@ -67,9 +74,17 @@ SDC API or archive implementation for archive-capable products.
 - `databar_tools/`: burst, fast and SROI segment bars and `spd_mms_load_bss`.
 - `cotrans/`: `mms_qcotrans` (uses MEC quaternions), `mms_cotrans_lmn` and helpers.
 - `plots/`, `mms_orbit_plot.py`, `mms_events.py`: overview and orbit plots, burst event text.
+- `mms_find_perigee_times.py`: finds perigees bracketing an input time using
+  survey L2 `epht89d` MEC ECI positions. Returns two Unix times, or None if
+  both perigees cannot be found.
+- `mms_remove_old_files.py`: previews obsolete local cache files by default;
+  deletion with `dry_run=False` requires SDC checks before removing files.
 - `deprecated/`: `mms_load_fast_segments` only logs an error and returns None. Skip it.
 
 ## How `mms_load_fgm()` loads data
+
+The source-routing configuration API is experimental; its interface is being
+evaluated with user feedback before it is finalized (see `config.py`).
 
 `fgm_tools/fgm.py` calls `mms_load_data(instrument='fgm', ...)` and then post-processes
 (flag removal, splitting, metadata). `mms_load_data()`:
@@ -95,7 +110,12 @@ paths. `mms_load_data_archive()` builds per-instrument path templates and uses
 is SPDF. `mms_load_data_spdf()` remains a compatibility wrapper and does not
 modify configuration at import. The archive implementation preserves dictionary
 results across groups, prefix/suffix, clipping, offline flags, download-only mode
-and version filtering. `available` lists files without CDF transfers.
+and version filtering. `available` lists files without CDF transfers. Archive
+requests select the lexicographically last CDF per product/timestamp identity
+using `download(last_version=True, versioned_regex=MMS_VERSIONED_REGEX)`.
+Explicit version filters defer selection until after `mms_file_filter()` runs;
+its global latest/major-version semantics remain intact. The same selection
+applies to available listings and local/mirror fallback results.
 
 `config.py` defaults `data_access` to `sdc`, `remote_data_dir` to the SPDF MMS root,
 and `sdc_data_dir` to `https://lasp.colorado.edu/mms/sdc/`. Matching `MMS_*`
@@ -137,3 +157,27 @@ never trigger a switch to SDC. The archive URL names a mission root containing
 `tests/test_mms_sources.py` tests routing, SDC-only services, configurable URLs,
 archive options, real cached CDFs, authentication and preferences without network
 access; it is registered in quick_tests and full_coverage.
+`tests/test_mms_remove_old_files.py` also uses mocked responses and temporary
+local fixtures and runs in both workflows. `tests/test_mms_perigee.py` uses real
+MEC data and runs only in `.github/workflows/full_coverage.yml`, since it can
+contact the configured data source when data are not cached.
+The offline source and cleanup tests are registered in `.github/workflows/quick_tests.yml`.
+
+## Provider shortcuts
+
+`config.py` defines provider-preset dictionaries and these setter/getter pairs:
+
+- `set_data_source()` / `get_data_source()`: sdc, spdf, heliocloud.
+- `set_sdc_source()` / `get_sdc_source()`: sdc.
+
+Setters validate a case-sensitive tag before updating its CONFIG keys together,
+log the resulting settings at INFO level, and neither access the network nor
+save preferences. Getters match relevant current settings exactly and return
+`None` for custom or incomplete settings, including direct CONFIG edits.
+The existing offline routing tests also cover these APIs.
+`tests/test_mms_fpi.py` includes live SPDF/heliocloud HPCA and EDP regressions
+for issue #1582; each restores the complete configuration after running.
+
+The main `sdc` preset resets its canonical SDC URL and access mode while
+retaining the inactive archive URL. Archive presets retain the separate SDC
+support URL. The independent SDC setter does not change access mode.

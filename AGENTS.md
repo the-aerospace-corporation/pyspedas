@@ -29,6 +29,7 @@ related_files:
   - pyproject.toml
   - pdm.lock
   - .github/workflows/quick_tests.yml
+  - .github/workflows/quick_tests_inventory.md
   - .github/scripts/install_quick_test_dependencies.py
   - .github/scripts/tests/test_quick_test_dependencies.py
   - .github/workflows/full_coverage.yml
@@ -60,12 +61,23 @@ dependencies are in `pyproject.toml`.
 `RULES.md` holds the rules that every change follows, whether a person or an
 agent makes it. Read it before you change code. It covers breaking changes,
 porting features from IDL SPEDAS, keeping code clear and simple, and adding
-dependencies. A change that renames, removes or changes the behavior of a
-user-facing routine, parameter, configuration setting or dependency is phased
-in with a deprecation warning, tests and documentation, and the old form is
-removed only in a major release. If you can't tell whether a change is covered,
-ask the human before making it. To find deprecated code that doesn't follow
-these rules yet, use `.agents/skills/deprecation-scan/SKILL.md`.
+dependencies. Standard deprecation protection applies to stable APIs that have
+appeared in a release published to production PyPI (`pypi.org`), not merely on
+master. Unreleased additions are experimental by default. Released APIs may
+remain experimental only if prominently designated before their first production
+PyPI release, using the standard "Experimental API" docstring warning in RULES.md
+and matching public documentation and release notes. Scope the designation to
+the actual routine, parameter, setting or behavior; a stable released contract
+cannot be reclassified or lose protection because its implementation changes on
+master. Check published release evidence before requiring deprecation; ask the
+human if the status remains unclear.
+
+Breaking changes to released stable APIs require a deprecation warning, tests
+and documentation, with removal only in a major release after the transition
+period. Experimental changes still need appropriate tests, documentation and
+release notes. Becoming stable takes effect in a production PyPI release.
+To find deprecated code that doesn't follow these rules yet, use
+`.agents/skills/deprecation-scan/SKILL.md`.
 
 ## Layout
 
@@ -115,8 +127,9 @@ Most loaders run the same pipeline. For `pyspedas.projects.themis.fgm()`:
 4. `cdf_to_tplot()` (`pyspedas/tplot_tools/importers/cdf_to_tplot.py`) stores the
    file contents as tplot variables.
 
-MMS is an exception: `pyspedas/projects/mms/mms_load_data.py` queries the
-LASP SDC file API instead of a directory listing.
+MMS uses `pyspedas/projects/mms/mms_load_data.py` to select the LASP SDC
+file API or a configured archive for supported products. SDC-only products
+continue through the SDC API; see `pyspedas/projects/mms/AGENTS.md`.
 
 ## tplot variables
 
@@ -168,6 +181,10 @@ via `get_data()`, `store_data()`, and similar utilities.
   Add quick-test modules only if they avoid lengthy calculations, large downloads
   and known unreliable data providers. All quick-test dependency policies share
   one test list; register each module once.
+- Quick tests build shared source and wheel artifacts, run quality checks once,
+  and restore a shared test environment in parallel subsystem and mission groups.
+  Keep `.github/workflows/quick_tests_inventory.md` synchronized with the active
+  modules and group assignments in `.github/workflows/quick_tests.yml`.
 - `quick_tests` runs on pushes and pull requests with `dependency_policy=default`.
   Automatic runs use Python 3.14. Manual dispatch can choose `default`, `latest`
   or `oldest` and `python_version` from 3.11 through 3.15 (default 3.14).
