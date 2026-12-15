@@ -210,6 +210,18 @@ class TestMTH5LoadFDSN(unittest.TestCase):
             self.assertIn('Invalid datatype', cm.output[0])
             self.assertIsNone(result)
 
+    @patch('pyspedas.mth5.load_fdsn.FDSN')
+    def test20_load_fdsn_location(self, mock_FDSN):
+        """The location keyword is sent in the FDSN request; the default is '--' (empty location code)."""
+        mock_FDSN.return_value.make_mth5_from_fdsn_client.side_effect = RuntimeError('stop before download')
+        mock_FDSN.return_value.make_filename.return_value = 'no_such_file.h5'
+        trange = [self.SPLIT_DATE_START, self.SPLIT_DATE_END]
+
+        for kwargs, expected in [({}, '--'), ({'location': '40'}, '40')]:
+            load_fdsn(datatype='mag', network='N4', station='M63A', trange=trange, noexception=True, **kwargs)
+            request_df = mock_FDSN.return_value.make_mth5_from_fdsn_client.call_args[0][0]
+            self.assertEqual(request_df.location[0], expected)
+
     @patch('os.path.isfile', return_value=True)
     @patch('pyspedas.mth5.load_fdsn.MTH5')
     def test20_load_fdsn_default_datatype_deprecated(self, mock_MTH5, mock_isfile):
@@ -277,6 +289,22 @@ class TestMTH5LoadFDSN(unittest.TestCase):
         time, data = pyspedas.get_data('fdsn_elec_TEST_TEST')
         self.assertTrue(np.array_equal(data[:, 0], [10, 20]))
         self.assertTrue(np.all(np.isnan(data[:, 1])))
+
+    @patch('pyspedas.mth5.load_fdsn.MTH5')
+    @patch('os.rename')
+    @patch('os.path.isfile', return_value=False)
+    @patch('mth5.clients.make_mth5.FDSN.make_mth5_from_fdsn_client', return_value='fake_downloaded.h5')
+    def test20_downloadonly_cache_name_by_location(self, mock_make_mth5, mock_isfile, mock_rename, mock_MTH5):
+        """The default location keeps the cache name unchanged; another location is added at the end."""
+        # (location, cache file ending)
+        cases = [('--', '20150622T014500_20150622T022000_F.h5'),
+                 ('40', '20150622T014500_20150622T022000_F_40.h5')]
+        for location, ending in cases:
+            result = load_fdsn(
+                trange=['2015-06-22T01:45:00', '2015-06-22T02:20:00'], network="TEST", station="TEST",
+                downloadonly=True, datatype='mag', location=location,
+            )
+            self.assertTrue(result.endswith(ending), result)
 
     @patch('pyspedas.mth5.load_fdsn.MTH5')
     @patch('os.rename')

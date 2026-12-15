@@ -47,6 +47,11 @@ on `Accessing Magnetic Field Data from EarthScope Using MTH5
    Only the requested fields are downloaded. The ``.h5`` cache file name ends with the SEED instrument codes:
    ``..._F.h5``, ``..._Q.h5`` or ``..._FQ.h5``.
 
+   Most stations need no more than ``network``, ``station`` and ``trange``. A few, such as network N4, store the
+   magnetometer under a non-empty FDSN location code; for these use the ``location`` keyword (default ``'--'``, an
+   empty code), e.g. ``location='40'``. A location other than ``'--'`` is added at the end of the cache file name
+   (``..._F_40.h5``).
+
 .. warning::
 
    **Deprecated default.** In earlier versions, ``load_fdsn`` loaded the magnetic field into the tplot variable

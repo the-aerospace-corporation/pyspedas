@@ -70,6 +70,9 @@ components of a run are NaN-filled.
   `fdsn_elec_<network>_<station>` and return a list of tplot names. Only the
   requested instruments are downloaded, into a cache file ending in `_F.h5`,
   `_Q.h5`, or `_FQ.h5`.
+- `location` (default `'--'`, an empty FDSN location code) is passed to the
+  request. A location other than `'--'` is added at the end of the cache file
+  name, e.g. `_F_40.h5`.
 - `'legacy'` keeps the earlier behavior: magnetic only, `fdsn_<network>_<station>`,
   a single `str` return, a cache file without an instrument suffix, and the
   legend from station `channels_recorded`.

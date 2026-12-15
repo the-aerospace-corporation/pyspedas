@@ -40,7 +40,7 @@ def _disable_loguru_warnings(record):
         return record["level"].no != mth5.logger.level("WARNING").no
     return True
 
-def _request_df_from_input(trange, network, station, instruments='F'):
+def _request_df_from_input(trange, network, station, instruments='F', location='--'):
     """
     Create a request_df from input parameters.
 
@@ -54,6 +54,8 @@ def _request_df_from_input(trange, network, station, instruments='F'):
             Station name.
         instruments : str, default='F'
             SEED instrument codes to request, e.g. 'F' (magnetic) or 'FQ' (magnetic and electric).
+        location : str, default='--'
+            FDSN location code; '--' is an empty location code.
 
     Returns
     -------
@@ -71,7 +73,7 @@ def _request_df_from_input(trange, network, station, instruments='F'):
         {
             "network": [network],
             "station": [station],
-            "location": ["--"],
+            "location": [location],
             "channel": [channel_list],
             "start": [mth5_time_str(trange[0])],  # ["2019-11-14T00:00:00"],
             "end": [mth5_time_str(trange[1])]  # ["2019-11-15T00:00:00"]
@@ -103,7 +105,7 @@ def _validate_date_format(date_string):
 
 def load_fdsn(trange=None, network=None, station=None,
               nodownload=False, noexception=False, print_request=False,
-              nowarnings=False, request_df=None, downloadonly=False, datatype=None):
+              nowarnings=False, request_df=None, downloadonly=False, datatype=None, location='--'):
     """
     Load FDSN data using MTH5 interface.
 
@@ -154,6 +156,11 @@ def load_fdsn(trange=None, network=None, station=None,
         codes: `..._F.h5` ('mag'), `..._Q.h5` ('elec'), `..._FQ.h5` (['mag', 'elec']).
         An electric-only request can fail in mth5 0.6.9 and earlier when a station run has no electric
         channels in the requested period; a warning is logged. Use ['mag', 'elec'] if it fails.
+    location : str, default='--'
+        FDSN location code of the channels to request. The default '--' is an empty location code, as used by
+        most magnetotelluric networks. Some stations place the magnetometer at another code, e.g. '40' at
+        network N4. Ignored if `request_df` is given (it carries its own `location`). A location other than
+        '--' is added at the end of the cache file name, e.g. `..._F_40.h5`.
 
     Returns
     -------
@@ -223,7 +230,7 @@ def load_fdsn(trange=None, network=None, station=None,
 
     # Handle request_df
     if request_df is None:
-        request_df = _request_df_from_input(trange, network, station, instruments=instruments)
+        request_df = _request_df_from_input(trange, network, station, instruments=instruments, location=location)
     else:
         network = request_df.network[0]
         station = request_df.station[0]
@@ -251,7 +258,11 @@ def load_fdsn(trange=None, network=None, station=None,
 
     # Non-legacy cache files get an instrument suffix (e.g. _FQ) so a magnetic-only legacy file is never reused
     cache_suffix = '' if legacy else f"_{instruments}"
-    mth5_filename = f"{network}_{station}_{trange[0]}_{trange[1]}{cache_suffix}.h5".replace(":", "").replace("-", "")
+    # A non-default location (from request_df if given) is added at the end of the name,
+    # so that different locations of one station do not share a cache file
+    location = request_df.location[0]
+    location_suffix = '' if location == '--' else f"_{location}"
+    mth5_filename = f"{network}_{station}_{trange[0]}_{trange[1]}{cache_suffix}{location_suffix}.h5".replace(":", "").replace("-", "")
     mth5_pathfile = os.path.join(mth5dir, mth5_filename)
 
     # Implementation of caching
