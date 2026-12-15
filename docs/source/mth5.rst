@@ -158,5 +158,15 @@ The returned dictionary ``results`` has the same content:
                       ('2020-06-02T18:41:43.0000', '2020-06-12T17:52:23.0000'): ['LQE'],
                       ('2020-06-02T18:41:43.0000', '2020-07-01T17:32:59.0000'): ['LQN']}}}
 
+Logging
+----------------------------------------------------------
 
+mth5 writes its messages with loguru, with its own format and level. Call ``sync_logging`` after all imports to send
+them through the PySPEDAS logging handler.
+
+This is useful in notebooks. PySPEDAS messages go to stderr and mth5 messages go to stdout, so a notebook shows them
+in separate blocks, out of order with each other and with the figures. ``sync_logging(stdout=True)`` moves the
+PySPEDAS messages to stdout, so all messages appear in order. ``sink=False`` leaves the mth5 output as it is.
+
+.. autofunction:: pyspedas.mth5.utilities.sync_logging
 

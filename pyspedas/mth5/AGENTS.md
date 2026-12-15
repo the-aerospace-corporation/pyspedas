@@ -11,6 +11,7 @@ related_files:
   - pyspedas/mth5/examples/readme.md
   - pyspedas/mth5/tests/test_load_fdsn.py
   - pyspedas/mth5/tests/test_mth5_import.py
+  - pyspedas/mth5/tests/test_utilities.py
   - pyspedas/mth5/tests/tests.md
   - docs/source/mth5.rst
   - RULES.md
@@ -36,12 +37,13 @@ with the pySPEDAS logging level.
   tplot variable. Runs with differing coordinate system, units, or
   measurement type are split into additional `_1`, `_2`, ... variables.
 - `utilities.py`: provides FDSN channel filtering, time-string conversion, and
-  dataset discovery helpers.
+  dataset discovery helpers, and `sync_logging()`, an on-demand helper that
+  sends mth5 (loguru) messages through the pySPEDAS logging handler.
 - `config.py`: defines the local `mth5/` data directory and supports
   `SPEDAS_DATA_DIR` as its parent directory.
 - `examples/`: example scripts and usage notes.
-- `tests/`: unit tests for FDSN loading, dataset discovery, and missing-
-  dependency import handling. `tests/tests.md` documents each test's purpose
+- `tests/`: unit tests for FDSN loading, dataset discovery, `sync_logging()`,
+  and missing-dependency import handling. `tests/tests.md` documents each test's purpose
   and the setup/teardown behavior for both test modules, and must be updated
   in the same change whenever a test is added, renamed, or its behavior
   changes — not just periodically.

@@ -25,6 +25,7 @@ try:
     from mth5 import config as mth5_logger_config
     from pyspedas import logging_level
     from pyspedas.mth5.load_fdsn import _disable_loguru_warnings
+    from pyspedas.mth5 import utilities
 
     # This is how to disable altogether
     # import warnings
@@ -36,7 +37,8 @@ try:
     if loguru.logger._core.handlers:
         handler_id = next(iter(loguru.logger._core.handlers.keys()))
         loguru.logger.remove(handler_id)
-        loguru.logger.configure(**mth5_logger_config)
+        # Keep the id of the mth5 loguru handler, so utilities.sync_logging() can replace it later
+        utilities._loguru_handler_id = loguru.logger.configure(**mth5_logger_config)[0]
         logging.debug('loguru synchronized with pyspedas logging')
 except Exception as e:
     logging.warning(f'loguru synchronization failed: {e}')

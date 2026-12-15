@@ -5,6 +5,9 @@ from io import StringIO
 from collections import defaultdict
 from pyspedas.tplot_tools import time_datetime
 
+# Id of the loguru handler created by pyspedas/mth5/__init__.py (None if not created)
+_loguru_handler_id = None
+
 
 def _list_of_fdsn_channels(instruments='F'):
     """
@@ -264,3 +267,48 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
         _print_datasets(res)
 
     return res
+
+
+def sync_logging(stdout=False, sink=True):
+    """
+    Send mth5 (loguru) messages through the pySPEDAS logging handler, and optionally move it to stdout.
+
+    The mth5 messages then use the pySPEDAS format, level and stream. Call it after all imports.
+
+    Parameters
+    ----------
+    stdout : bool, default=False
+        If True, pySPEDAS console handlers writing to stderr are moved to stdout (useful in notebooks).
+    sink : bool, default=True
+        If True, the loguru sink for mth5 messages is replaced by the pySPEDAS logging handler. If False, mth5
+        keeps its own loguru sink.
+
+    Returns
+    -------
+    None
+    """
+    import sys
+    import logging
+    import loguru
+    from pyspedas.mth5.load_fdsn import _disable_loguru_warnings
+
+    global _loguru_handler_id
+
+    if stdout:
+        # move pySPEDAS console handlers that write to stderr to stdout (for Jupyter Notebooks)
+        for h in logging.getLogger().handlers:
+            if isinstance(h, logging.StreamHandler) and h.stream is sys.stderr:
+                h.setStream(sys.stdout)
+
+    if sink:
+        # Remove the loguru handler added by an earlier call (or by pyspedas.mth5 at import)
+        if _loguru_handler_id is not None:
+            try:
+                loguru.logger.remove(_loguru_handler_id)
+            except ValueError:  # already removed
+                pass
+        # New loguru sink: hand every mth5 message to the standard logging logger of the same name and level
+        # (level=0: no filtering here, the logging level decides; the filter keeps the nowarnings option working)
+        _loguru_handler_id = loguru.logger.add(
+            lambda m: logging.getLogger(m.record["name"]).log(m.record["level"].no, m.record["message"]),
+            level=0, filter=_disable_loguru_warnings)

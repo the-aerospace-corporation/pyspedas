@@ -166,3 +166,16 @@ request) to decide whether to skip `test07_datasets_realcall`.
 `setUp`/`tearDown` patch and unpatch `pyspedas.logging.error` with a
 `MagicMock`, so the test can assert on what was logged without a real logging
 handler.
+
+## `test_utilities.py`
+
+### `TestSyncLogging` — exercises `sync_logging()`
+
+| Test | Purpose |
+|---|---|
+| `test01_mth5_message_uses_pyspedas_handler` | A loguru message comes out through the stdlib (pySPEDAS) handler |
+| `test02_follows_logging_level` | At root logger level `ERROR`, both mth5 (loguru) and pySPEDAS (logging) `info` messages are hidden and `error` messages are shown |
+| `test03_stdout_moves_only_stderr_handlers` | `stdout=True` moves a stderr handler to stdout and leaves other handlers alone |
+| `test04_sink_false_keeps_loguru` | `sink=False` leaves the mth5 loguru handler unchanged |
+
+`setUp` adds a readable stdlib handler (`StringIO`) and sets the root level to `INFO`; `tearDown` restores handlers, streams, level and the original mth5 loguru handler. No network or MTH5 data is used.
