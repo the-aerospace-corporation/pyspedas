@@ -32,6 +32,48 @@ code alone is not a safe filter, since other channel types can coincidentally
 share a letter (for example `VFP`, a station-health "packet buffer usage"
 channel, ends in `F` but is not magnetic field data).
 
+### Band codes and sample rate
+
+The first letter of a channel code gives the general sample rate (SEED manual,
+appendix A, "Band Code"):
+
+| Band | Sample rate (Hz) | Requested by pySPEDAS |
+|---|---|---|
+| `F`, `G` | ≥ 1000 to < 5000 | no |
+| `D`, `C` | ≥ 250 to < 1000 | no |
+| `E`, `H` | ≥ 80 to < 250 | no |
+| `S`, `B` | ≥ 10 to < 80 | no |
+| `M` | > 1 to < 10 | yes |
+| `L` | ≈ 1 | yes |
+| `V` | ≈ 0.1 | yes |
+| `U` | ≈ 0.01 | yes |
+| `R` | ≥ 0.0001 to < 0.001 | no |
+| `P`, `T`, `Q` | slower than `R` (approximate values) | no |
+| `A`, `O` | administrative / opaque channels, variable rate | no |
+
+The band is not a guarantee of the sample rate: the SEED manual says the
+sample rate itself should be used to confirm it, and the archive holds
+channels recorded at a rate outside their band's range (e.g. some `L`
+channels at 10 Hz).
+
+
+## Location codes
+
+The `location` field of a request, or of a channel in the archive, is a
+code, usually two characters, that groups the channels of one sensor or one
+deployment at a station (FDSN source identifiers, "Location codes"). The
+defining network decides what a code means; the FDSN guidance only
+recommends that closely related channels (the same instrument at different
+orientations or sample rates) share a code.
+
+- Most magnetotelluric networks (for example `4P`, `8P`) use an empty code (written as `--`, e.g., `load_fdsn(location='--')`).
+- Some seismic and observatory networks place a magnetometer at a code of
+  its own next to the seismometer. At network `N4`, for example, the
+  seismometer is at `00` and the magnetometer channels (`BF1`, `BF2`,
+  `BFZ`) are at `40`. Such a station is found only when its location code
+  is passed (`location='40'`); with the default `--` the server returns no
+  data.
+
 ## FDSN hierarchy
 
 FDSN organizes data as `network` → `station` → `channel`, where a network
