@@ -1203,6 +1203,58 @@ class TestDatasetsFunction(unittest.TestCase):
         # Channels sharing a time range are printed in one row
         self.assertIn('LFE,LFN,LFZ', output)
 
+    # Magnetometer of a seismic station at location 40 (N4/M63A), next to a station with an empty location
+    mock_data_location = """Network|Station|Location|Channel|Latitude|Longitude|Elevation|Depth|Azimuth|Dip|SensorDescription|Scale|ScaleFreq|ScaleUnits|SampleRate|StartTime|EndTime
+4P|ALW48||LFE|0|0|0|0|0|0|NIMS|1|1|nT|1|2015-06-18T15:00:36.0000|2015-07-09T13:45:10.0000
+4P|ALW48||LFN|0|0|0|0|0|0|NIMS|1|1|nT|1|2015-06-18T15:00:36.0000|2015-07-09T13:45:10.0000
+4P|ALW48||LFZ|0|0|0|0|0|0|NIMS|1|1|nT|1|2015-06-18T15:00:36.0000|2015-07-09T13:45:10.0000
+N4|M63A|40|BF1|0|0|0|0|0|0||1|1|T|10|2024-10-20T18:00:00.0000|
+N4|M63A|40|BF2|0|0|0|0|0|0||1|1|T|10|2024-10-20T18:00:00.0000|
+N4|M63A|40|BFZ|0|0|0|0|0|0||1|1|T|10|2024-10-20T18:00:00.0000|
+"""
+
+    @patch('urllib.request.urlopen')
+    def test09_datasets_quiet_shows_location(self, mock_urlopen):
+        """quiet=False prints the FDSN location of each row ('--' for an empty one); the return value is unchanged."""
+        self._mock_response(mock_urlopen, self.mock_data_location)
+
+        printed = io.StringIO()
+        with patch('sys.stdout', new=printed):
+            result = datasets(["2024-10-21", "2024-10-22"], quiet=False)
+
+        # The returned dictionary has no location
+        self.assertEqual(result['N4']['M63A'], {('2024-10-20T18:00:00.0000', ''): ['BF1', 'BF2', 'BFZ']})
+        self.assertEqual(
+            result['4P']['ALW48'],
+            {('2015-06-18T15:00:36.0000', '2015-07-09T13:45:10.0000'): ['LFE', 'LFN', 'LFZ']},
+        )
+
+        lines = printed.getvalue().splitlines()
+        # Each station is followed by its header and one row; the row has the location after the channels
+        n4_row = lines[lines.index('N4 M63A') + 2].split()
+        self.assertEqual(n4_row[:2], ['BF1,BF2,BFZ', '40'])
+        alw_row = lines[lines.index('4P ALW48') + 2].split()
+        self.assertEqual(alw_row[:2], ['LFE,LFN,LFZ', '--'])
+        self.assertIn('Location', lines[lines.index('N4 M63A') + 1])
+
+    @patch('urllib.request.urlopen')
+    def test09_datasets_quiet_separate_locations(self, mock_urlopen):
+        """The same time range at two locations is printed as two rows, each with its own channels."""
+        data = self.mock_data_location + (
+            "N4|M63A|00|HH1|0|0|0|0|0|0||1|1|m/s|100|2024-10-20T18:00:00.0000|\n"
+            "N4|M63A|00|HH2|0|0|0|0|0|0||1|1|m/s|100|2024-10-20T18:00:00.0000|\n"
+            "N4|M63A|00|HHZ|0|0|0|0|0|0||1|1|m/s|100|2024-10-20T18:00:00.0000|\n"
+        )
+        self._mock_response(mock_urlopen, data)
+
+        printed = io.StringIO()
+        with patch('sys.stdout', new=printed):
+            datasets(["2024-10-21", "2024-10-22"], network='N4', quiet=False)
+
+        lines = printed.getvalue().splitlines()
+        rows = [line.split()[:2] for line in lines[lines.index('N4 M63A') + 2:]]
+        self.assertEqual(sorted(rows), [['BF1,BF2,BFZ', '40'], ['HH1,HH2,HHZ', '00']])
+
 
 if __name__ == '__main__':
     unittest.main()

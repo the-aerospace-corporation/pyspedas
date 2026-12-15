@@ -57,22 +57,26 @@ def mth5_time_str(time):
     return time_datetime(time).strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def _print_datasets(res):
+def _print_datasets(res, locations):
     """
-    Print the result of `datasets` as one row per time range, listing the channels that share it.
+    Print the result of `datasets` as one row per time range and location, listing the channels that share them.
 
     Parameters
     ----------
     res : dict
         Output of `datasets`, e.g.
         {'8P': {'CAS04': {('2020-06-02T18:41:43.0000', '2020-07-13T21:46:12.0000'): ['LFE', 'LFN', 'LFZ']}}}
+    locations : dict
+        Channels of each (network, station, (start, end)) by FDSN location code, e.g.
+        {('8P', 'CAS04', ('2020-06-02T18:41:43.0000', '2020-07-13T21:46:12.0000')): {'': ['LFE', 'LFN', 'LFZ']}}.
+        An empty location code is printed as '--'.
 
     Examples
     --------
-    >>> _print_datasets(res)
+    >>> _print_datasets(res, locations)
     8P CAS04
-      Channels      Start                      End
-      LFE,LFN,LFZ   2020-06-02T18:41:43.0000   2020-07-13T21:46:12.0000
+      Channels      Location   Start                      End
+      LFE,LFN,LFZ   --         2020-06-02T18:41:43.0000   2020-07-13T21:46:12.0000
     """
     if not res:
         print("No datasets found")
@@ -81,17 +85,19 @@ def _print_datasets(res):
     for network, stations in res.items():
         for station, time_ranges in stations.items():
             print(f"{network} {station}")
-            # One (channels, start, end) row per time range, e.g. ('LFE,LFN,LFZ', start, end),
-            # sorted by channels and then start time
+            # One (channels, location, start, end) row per time range and location, e.g.
+            # ('LFE,LFN,LFZ', '--', start, end), sorted by channels, location and start time
             rows = sorted(
-                (','.join(channels), start, end)
-                for (start, end), channels in time_ranges.items()
+                (','.join(channels), location or '--', start, end)
+                for (start, end) in time_ranges
+                for location, channels in locations[(network, station, (start, end))].items()
             )
-            # Channels column fits the longest channel list, e.g. 'LFE,LFN,LFZ'
+            # Channels and Location columns fit their longest entries, e.g. 'LFE,LFN,LFZ'
             width = max(len('Channels'), max(len(row[0]) for row in rows)) + 2
-            print(f"  {'Channels':{width}} {'Start':26} End")
-            for channels, start, end in rows:
-                print(f"  {channels:{width}} {start:26} {end}")
+            loc_width = max(len('Location'), max(len(row[1]) for row in rows)) + 2
+            print(f"  {'Channels':{width}} {'Location':{loc_width}} {'Start':26} End")
+            for channels, location, start, end in rows:
+                print(f"  {channels:{width}} {location:{loc_width}} {start:26} {end}")
 
 
 def datasets(trange=None, network=None, station=None, USAarea=False, datatype='mag', keep_incomplete=False,
@@ -125,7 +131,9 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
         If True, don't remove time ranges without a complete set of channels. Every channel epoch
         is kept, e.g. electric channels whose epochs are split at different times.
     quiet : bool, default=True
-        If False, print the result as one row per channel and time range.
+        If False, print the result as one row per time range and FDSN location code, with the channels that
+        share them. Use the printed location (an empty code is shown as '--') as the `location` keyword of
+        `load_fdsn` for stations that do not use the empty code. The returned dictionary does not contain it.
 
     Returns
     -------
@@ -214,6 +222,8 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
 
     # Initialize the result dictionary
     res = {}
+    # Channels by FDSN location code of each (network, station, time range); only used for printing
+    locations = {}
 
     # Fetching the data
     response_text = fetch_data(url)
@@ -225,7 +235,7 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
 
         # Iterate over the rows in the reader object
         for row in reader:
-            network, station, _, channel, *_, start_date, end_date = row
+            network, station, location, channel, *_, start_date, end_date = row
 
             # Initialize the network dictionary if not present
             if network not in res:
@@ -242,9 +252,10 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
 
             # Append the current channel to the list for this date_tuple
             res[network][station][date_tuple].append(channel)
+            locations.setdefault((network, station, date_tuple), {}).setdefault(location, []).append(channel)
     else:
         if not quiet:
-            _print_datasets(res)
+            _print_datasets(res, locations)
         return res
 
     # Filter the constructed dictionary, using copies of the iterators
@@ -264,7 +275,7 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
             del res[network]
 
     if not quiet:
-        _print_datasets(res)
+        _print_datasets(res, locations)
 
     return res
 

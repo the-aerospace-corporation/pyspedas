@@ -131,8 +131,8 @@ Magnetic channels only (``datatype="mag"``, the default) printing output (``quie
 .. code-block:: text
 
     8P CAS04
-      Channels      Start                      End
-      LFE,LFN,LFZ   2020-06-02T18:41:43.0000   2020-07-13T21:46:12.0000
+      Channels      Location   Start                      End
+      LFE,LFN,LFZ   --         2020-06-02T18:41:43.0000   2020-07-13T21:46:12.0000
 
 Magnetic and electric channels (``datatype=["mag", "elec"]``):
 
@@ -143,15 +143,18 @@ Magnetic and electric channels (``datatype=["mag", "elec"]``):
                             datatype=["mag", "elec"], keep_incomplete=True, quiet=False)
 
 
-``quiet=False`` prints one row per time range, listing the channels that share it:
+``quiet=False`` prints one row per time range and FDSN location code, listing the channels that share them:
 
 .. code-block:: text
 
     8P CAS04
-      Channels      Start                      End
-      LFE,LFN,LFZ   2020-06-02T18:41:43.0000   2020-07-13T21:46:12.0000
-      LQE           2020-06-02T18:41:43.0000   2020-06-12T17:52:23.0000
-      LQN           2020-06-02T18:41:43.0000   2020-07-01T17:32:59.0000
+      Channels      Location   Start                      End
+      LFE,LFN,LFZ   --         2020-06-02T18:41:43.0000   2020-07-13T21:46:12.0000
+      LQE           --         2020-06-02T18:41:43.0000   2020-06-12T17:52:23.0000
+      LQN           --         2020-06-02T18:41:43.0000   2020-07-01T17:32:59.0000
+
+An empty location code is shown as ``--``. A station that uses another code, such as ``40`` at network N4, is loaded
+by passing it as ``load_fdsn(..., location='40')``.
 
 The electric channels ``LQE`` and ``LQN`` of this station end at different times, so they are not a complete set of channels over a common time range.
 Without ``keep_incomplete=True`` they are removed, and only the magnetic channels are listed.
