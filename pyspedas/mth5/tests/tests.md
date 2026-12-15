@@ -123,9 +123,6 @@ request) to decide whether to skip `test07_datasets_realcall`.
 ## Setup and teardown
 
 **`TestMTH5LoadFDSN`**
-- `setUpClass` (once per class): checks for already-open HDF5 file handles via
-  `h5py.h5f.get_obj_ids`, storing the result in `cls.H5OPEN`. Nothing in the
-  file currently reads `H5OPEN` afterward.
 - `setUp` (before every test): clears all tplot variables if any exist, so
   each test starts with a clean tplot namespace.
 - `tearDown`: no cleanup. Downloaded `.h5` cache files on disk persist across

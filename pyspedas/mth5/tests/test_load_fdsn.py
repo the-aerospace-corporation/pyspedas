@@ -19,7 +19,6 @@ import time
 import os
 import io
 
-import h5py
 import pandas as pd
 import numpy as np
 
@@ -61,9 +60,6 @@ class Timer:
 
 
 class TestMTH5LoadFDSN(unittest.TestCase):
-    # Flag to check if there is any open instances of h5 files
-    H5OPEN = False
-
     # This flag results in False if basic test fails and will not run other tests
     BASIC_TEST_FAILED = False
 
@@ -71,14 +67,6 @@ class TestMTH5LoadFDSN(unittest.TestCase):
     # need a real connection but don't depend on BASIC_TEST_FAILED can skip
     # cleanly instead of failing noisily when there is no network.
     CONNECTION_FAILED = False
-
-    @classmethod
-    def setUpClass(cls):
-        # TODO: H5OPEN - is not evaluated correctly. The @unittest.skipIf decorator evaluates the condition at import time
-        # Test if there is any open instances of h5 files
-        # This case may not work because tests are executed in a different console where h5 reference may not exist.
-        o = h5py.h5f.get_obj_ids(types=h5py.h5f.OBJ_FILE)
-        cls.H5OPEN = len(o) > 0
 
     def setUp(self):
         if len(pyspedas.tplot_names()) > 0:
