@@ -1165,6 +1165,36 @@ class TestDatasetsFunction(unittest.TestCase):
         self.assertIsNone(datasets(["2020-06-02", "2020-06-03"], network="8P", datatype='foo'))
 
     @patch('urllib.request.urlopen')
+    def test09_datasets_bands(self, mock_urlopen):
+        """bands replaces the default bands in the request; the instrument follows datatype."""
+        self._mock_response(mock_urlopen, self.mock_data)
+        trange = ["2015-06-22", "2015-06-23"]
+
+        def requested_url(**kwargs):
+            datasets(trange, network="4P", **kwargs)
+            return mock_urlopen.call_args[0][0]
+
+        # Default bands: M, L, V, U
+        self.assertIn('MFZ', requested_url())
+        self.assertNotIn('BFZ', requested_url())
+        # One band, as a string or a list of one; several bands as a list
+        for bands in ('B', ['B']):
+            url = requested_url(bands=bands)
+            self.assertIn('BFZ', url)
+            self.assertNotIn('MFZ', url)
+        url = requested_url(bands=['B', 'C'])
+        self.assertIn('BF1', url)
+        self.assertIn('CFE', url)
+        # All bands: the wildcard replaces the band letter
+        url = requested_url(bands='*')
+        self.assertIn('?FZ', url)
+        self.assertNotIn('MFZ', url)
+        # The instrument follows datatype
+        url = requested_url(bands='B', datatype='elec')
+        self.assertIn('BQE', url)
+        self.assertNotIn('BFZ', url)
+
+    @patch('urllib.request.urlopen')
     def test09_datasets_keep_incomplete(self, mock_urlopen):
         """keep_incomplete=True keeps time ranges without a complete set, e.g. a lone LQE epoch."""
         self._mock_response(mock_urlopen, self.mock_data_elec)

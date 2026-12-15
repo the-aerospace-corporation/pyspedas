@@ -101,7 +101,7 @@ def _print_datasets(res, locations):
 
 
 def datasets(trange=None, network=None, station=None, USAarea=False, datatype='mag', keep_incomplete=False,
-             quiet=True):
+             quiet=True, bands=None):
     """
     Fetches datasets availability based on time range, network, and station.
 
@@ -134,6 +134,10 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
         If False, print the result as one row per time range and FDSN location code, with the channels that
         share them. Use the printed location (an empty code is shown as '--') as the `location` keyword of
         `load_fdsn` for stations that do not use the empty code. The returned dictionary does not contain it.
+    bands : str or list of str, optional
+        SEED band codes (the first letter of a channel code, which gives the sample rate) to search, e.g. 'B' or
+        ['B', 'L']. Use '*' for all bands. The default (None) searches the bands M, L, V and U. The instrument
+        and orientation follow `datatype`.
 
     Returns
     -------
@@ -202,6 +206,11 @@ def datasets(trange=None, network=None, station=None, USAarea=False, datatype='m
 
     # FDSN channels of the requested instruments, e.g. F (magnetic) and Q (electric)
     cha = _list_of_fdsn_channels(instruments=instruments)
+    if bands is not None:
+        # Replace the default bands, keeping instrument and orientation, e.g. 'MFZ' -> 'FZ' -> 'BFZ';
+        # '*' (all bands) becomes the one-character wildcard '?'
+        instrument_orientations = sorted({channel[1:] for channel in cha.split(',')})
+        cha = ",".join(f"{'?' if band == '*' else band}{io}" for band in bands for io in instrument_orientations)
 
     net_str = ''
     sta_str = ''

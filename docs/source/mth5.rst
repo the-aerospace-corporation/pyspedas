@@ -114,7 +114,9 @@ Datasets availability
 .. important::
 
    **New:** ``datasets`` accepts the same ``datatype`` values as ``load_fdsn`` (``'mag'`` by default, ``'elec'``, or
-   ``['mag', 'elec']``), plus ``keep_incomplete`` and ``quiet`` options; see the parameters below.
+   ``['mag', 'elec']``), plus ``keep_incomplete``, ``quiet`` and ``bands`` options; see the parameters below.
+   By default only the SEED bands ``M``, ``L``, ``V`` and ``U`` are searched; use ``bands`` (e.g. ``'B'`` or ``'*'``
+   for all bands) to search others.
 
 .. autofunction:: pyspedas.mth5.utilities.datasets
 
